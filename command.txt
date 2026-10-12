@@ -1,0 +1,117 @@
+
+============================================================
+Train_HOG_SVM.py：使用 INRIA YOLO 标注训练
+------------------------------------------------------------
+
+# 查看全部训练参数
+python Train_HOG_SVM.py --help
+
+# 快速测试训练：只处理前 20 张图片，训练 5 轮
+python Train_HOG_SVM.py --dataset INRIA --split train --model hog_svm_test.npz --max-images 20 --negatives-per-image 2 --epochs 5 --batch-size 16
+
+# 完整训练：使用全部训练图片
+python Train_HOG_SVM.py --dataset INRIA --split train --model hog_svm_model.npz --max-images 0 --negatives-per-image 3 --negative-iou 0.05 --positive-padding 0.08 --epochs 40 --batch-size 32 --lr 0.01 --c 1.0 --test-ratio 0.2 --seed 42
+
+# 使用 valid 数据划分训练一个实验模型
+python Train_HOG_SVM.py --dataset INRIA --split valid --model hog_svm_valid.npz --max-images 0 --epochs 20
+
+重要参数：
+--max-images 0             使用全部图片；大于 0 时只处理前若干张
+--negatives-per-image 3    每张原图随机裁剪 3 个背景负样本
+--negative-iou 0.05        背景框与人物框 IoU 必须不超过 0.05
+--positive-padding 0.08    人物正样本框四周保留 8% 上下文
+--epochs 40                SVM 训练轮数
+--lr 0.01                  初始学习率
+--c 1.0                    hinge loss 在目标函数中的权重
+--test-ratio 0.2           保留 20% 窗口用于训练后验证
+
+
+testing_HOG_SVM.py：测试完整行人检测流程
+------------------------------------------------------------
+
+# 查看全部测试参数
+python testing_HOG_SVM.py --help
+
+# 快速测试：检测前 10 张测试图片
+python testing_HOG_SVM.py --dataset INRIA --split test --model hog_svm_model.npz --output-dir hog_test_results --max-images 10
+
+# 测试全部测试图片
+python testing_HOG_SVM.py --dataset INRIA --split test --model hog_svm_model.npz --output-dir hog_test_results_all --max-images 0
+
+# 测试并逐张打开窗口显示；按 q 停止
+python testing_HOG_SVM.py --dataset INRIA --split test --model hog_svm_model.npz --output-dir hog_test_results --max-images 10 --show
+
+# 加快测试速度：增大滑窗步长和金字塔缩小倍数
+python testing_HOG_SVM.py --dataset INRIA --split test --model hog_svm_model.npz --output-dir hog_test_fast --max-images 10 --step 16 --downscale 1.5
+
+# 更密集地搜索：速度更慢，但可能提高召回率
+python testing_HOG_SVM.py --dataset INRIA --split test --model hog_svm_model.npz --output-dir hog_test_dense --max-images 10 --step 4 --downscale 1.15 --score-threshold 0.2
+
+重要参数：
+--step 8                   滑动窗口每次移动 8 像素；越小越慢、搜索越密集
+--downscale 1.25           图像金字塔每层缩小倍数
+--score-threshold 0.5      SVM 分数达到该值才保留候选框
+--nms-threshold 0.3        删除重复检测框时使用的 IoU 阈值
+--match-iou 0.5            预测框 IoU 达到该值才计为正确检测 TP
+--max-images 0             测试全部图片
+
+
+OpenCV_HOG_Detector.py：核心算法统一入口
+------------------------------------------------------------
+
+# 查看主命令和三个子命令
+python OpenCV_HOG_Detector.py --help
+python OpenCV_HOG_Detector.py train --help
+python OpenCV_HOG_Detector.py image --help
+python OpenCV_HOG_Detector.py webcam --help
+
+# 使用已经分别裁剪好的正样本和负样本目录训练
+python OpenCV_HOG_Detector.py train --positive-dir data/positive --negative-dir data/negative --model hog_svm_cropped.npz --epochs 40 --batch-size 32 --lr 0.01 --c 1.0
+
+# 检测单张图片并保存结果
+python OpenCV_HOG_Detector.py image --model hog_svm_model.npz --image INRIA/test/images/crop001027_jpg.rf.f6f1cc8297a3f0757e312f4405d9b8f4.jpg --output single_detection.jpg
+
+# 检测单张图片、保存结果并打开窗口
+python OpenCV_HOG_Detector.py image --model hog_svm_model.npz --image INRIA/test/images/crop001027_jpg.rf.f6f1cc8297a3f0757e312f4405d9b8f4.jpg --output single_detection.jpg --show
+
+# 使用摄像头 0 实时检测；按 q 退出
+python OpenCV_HOG_Detector.py webcam --model hog_svm_model.npz --camera 0 --frame-width 640
+
+# 加快摄像头检测
+python OpenCV_HOG_Detector.py webcam --model hog_svm_model.npz --camera 0 --frame-width 480 --step 16 --downscale 1.5
+
+说明：
+OpenCV_HOG_Detector.py train 要求正负样本已经分别裁剪到不同目录。
+INRIA 原始图片配合 YOLO 标签训练时，应优先使用 Train_HOG_SVM.py。
+
+
+visualise_HOGdescriptors.py：HOG 特征可视化
+------------------------------------------------------------
+
+# 查看全部参数
+python visualise_HOGdescriptors.py --help
+
+# 保存 HOG 可视化图片
+python visualise_HOGdescriptors.py --image INRIA/test/images/crop001027_jpg.rf.f6f1cc8297a3f0757e312f4405d9b8f4.jpg --output hog_visualization.png
+
+# 保存并打开窗口显示
+python visualise_HOGdescriptors.py --image INRIA/test/images/crop001027_jpg.rf.f6f1cc8297a3f0757e312f4405d9b8f4.jpg --output hog_visualization.png --show
+
+输出内容：
+64x128 输入图、灰度图、梯度幅值图、HOG cell 方向直方图。
+
+
+visualise_gradients.py：梯度过程可视化
+------------------------------------------------------------
+
+# 查看全部参数
+python visualise_gradients.py --help
+
+# 保存梯度可视化图片
+python visualise_gradients.py --image INRIA/test/images/crop001027_jpg.rf.f6f1cc8297a3f0757e312f4405d9b8f4.jpg --output gradient_visualization.png
+
+# 保存并打开窗口显示
+python visualise_gradients.py --image INRIA/test/images/crop001027_jpg.rf.f6f1cc8297a3f0757e312f4405d9b8f4.jpg --output gradient_visualization.png --show
+
+输出内容：
+64x128 输入图、灰度图、Gx、Gy、梯度幅值图和 0°-180° 梯度方向图

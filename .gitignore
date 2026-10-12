@@ -1,0 +1,21 @@
+# 数据集（体积大 / 第三方版权，不入库）
+INRIA/
+
+# 批量测试输出（保留 samples/ 精选即可）
+hog_test_fast/
+hog_test_results/
+result_*/
+result_aggressive/
+result_rec*/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
